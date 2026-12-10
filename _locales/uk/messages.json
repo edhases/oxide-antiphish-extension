@@ -12,7 +12,7 @@
     "message": "Перевіряйте посилання, тексти й скріншоти на фішинг в один клік, не залишаючи вкладку."
   },
   "popupLabel": {
-    "message": "Посилання або текст повідомлення"
+    "message": "Посилання або текст"
   },
   "popupPlaceholder": {
     "message": "https://… або текст повідомлення"
@@ -150,7 +150,7 @@
     "message": "Відкрити сайт Oxide"
   },
   "guestHint": {
-    "message": "Перевірки працюють без входу; вхід — для синхронізації та глибокого скану."
+    "message": "Гість · перевірки без входу"
   },
   "signedInViaSso": {
     "message": "Увійшли через Oxide SSO"
@@ -187,5 +187,65 @@
   },
   "chars": {
     "message": "символів"
+  },
+  "tabText": {
+    "message": "Текст · URL"
+  },
+  "tabScan": {
+    "message": "Скан сайту"
+  },
+  "tabOcr": {
+    "message": "Скріншот"
+  },
+  "scanLabel": {
+    "message": "Адреса сайту"
+  },
+  "scanPlaceholder": {
+    "message": "https://example.com"
+  },
+  "scanHint": {
+    "message": "SSL, DNS і сигнали сторінки · Start / Pro"
+  },
+  "scanRun": {
+    "message": "Сканувати сайт"
+  },
+  "ocrLabel": {
+    "message": "Зображення для OCR"
+  },
+  "pickFile": {
+    "message": "Обрати файл"
+  },
+  "ocrNone": {
+    "message": "Нічого не вибрано"
+  },
+  "checkImage": {
+    "message": "Перевірити зображення"
+  },
+  "ocrNeedsImage": {
+    "message": "Спочатку зробіть скріншот або оберіть файл"
+  },
+  "ocrShotReady": {
+    "message": "Скріншот вкладки готовий — натисніть «Перевірити зображення»"
+  },
+  "ocrFileReady": {
+    "message": "готово до перевірки"
+  },
+  "fileTooBig": {
+    "message": "Файл завеликий (максимум 6 МБ)"
+  },
+  "fileReadError": {
+    "message": "Не вдалося прочитати файл"
+  },
+  "restrictedPage": {
+    "message": "Ця сторінка недоступна для читання адреси (внутрішня сторінка браузера)"
+  },
+  "rateLimited": {
+    "message": "Перевищено денний ліміт перевірок. Спробуйте завтра або змініть тариф."
+  },
+  "today": {
+    "message": "сьогодні"
+  },
+  "accountManage": {
+    "message": "Акаунт"
   }
 }

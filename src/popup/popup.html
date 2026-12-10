@@ -7,42 +7,82 @@
 <link rel="stylesheet" href="popup.css">
 </head>
 <body>
-<header class="sidebar-header">
-  <span class="sidebar-logo" aria-hidden="true">
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><polyline points="9 11.5 11 13.5 15 9.5"></polyline></svg>
+<header class="topbar">
+  <span class="logo" aria-hidden="true">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
   </span>
-  <span class="sidebar-brand-text">
-    <span class="sidebar-title">Oxide Antiphish</span>
-    <span class="sidebar-subtitle" data-i18n="brandSubtitle">Перевірка посилань і повідомлень</span>
+  <span class="brand">
+    <span class="brand-name">Oxide Antiphish</span>
+    <span class="brand-sub" data-i18n="brandSubtitle">Перевірка посилань і повідомлень</span>
   </span>
-  <span id="auth-state" class="Label Label--secondary" data-i18n="guest">Гість</span>
+  <button id="btn-account" class="account-chip" type="button" aria-expanded="false" aria-controls="account-panel">
+    <span id="chip-avatar" class="chip-avatar" aria-hidden="true">?</span>
+    <span id="chip-label" class="chip-label" data-i18n="guest">Гість</span>
+  </button>
 </header>
 
-<main>
-  <div class="Box">
-    <div class="Box-header">
-      <span data-i18n="popupLabel">Посилання або текст повідомлення</span>
-    </div>
-    <div class="Box-body">
-      <textarea id="input" class="form-control form-textarea" rows="3" data-i18n-ph="popupPlaceholder" placeholder="https://… або текст повідомлення"></textarea>
-      <div class="row between actions-row">
-        <span id="char-count" class="muted count">0 / 10000</span>
-        <button id="btn-current" class="btn btn-sm" type="button" data-i18n="useCurrentTab">Поточна вкладка</button>
-      </div>
-      <div class="row">
-        <button id="btn-check" class="btn btn-primary grow" type="button" data-i18n="check">Перевірити</button>
-        <button id="btn-scan" class="btn" type="button" data-i18n="deepScan">Глибокий скан</button>
-      </div>
-      <div class="row sub-actions">
-        <button id="btn-shot" class="linklike" type="button" data-i18n="checkScreenshot">Скріншот вкладки (OCR)</button>
-        <span class="dot" aria-hidden="true">•</span>
-        <button id="btn-open-site" class="linklike" type="button" data-i18n="openSite">Сайт Oxide</button>
-      </div>
-
-      <p id="error" class="error" role="alert" hidden></p>
-      <p id="hint" class="muted small" hidden></p>
-    </div>
+<div id="account-panel" class="account-panel" hidden>
+  <div class="user-profile-card">
+    <span id="avatar" class="user-avatar-circle" aria-hidden="true">U</span>
+    <span class="user-meta">
+      <span id="user-email" class="user-meta-email"></span>
+      <span id="user-status" class="user-meta-sub"></span>
+    </span>
+    <button id="btn-logout" class="icon-btn" type="button" title="Вийти" hidden>
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+    </button>
   </div>
+  <div id="plan-row" class="plan-row" hidden>
+    <span id="plan-name" class="Label Label--secondary">Free</span>
+    <span id="plan-usage" class="muted small"></span>
+  </div>
+  <div class="row">
+    <button id="btn-login" class="btn btn-sm btn-primary grow" type="button" data-i18n="loginSso">Увійти через SSO</button>
+    <a id="link-account" class="btn btn-sm" href="https://auth.oxideteam.pp.ua/account" target="_blank" rel="noopener noreferrer" data-i18n="accountManage">Акаунт</a>
+  </div>
+  <p class="muted hint-line" data-i18n="ssoHintShort">Вхід відкриває портал Oxide SSO — пароль плагін не бачить і не зберігає.</p>
+</div>
+
+<nav class="tabs" role="tablist" aria-label="Перевірка">
+  <button class="tab" id="tab-text" role="tab" aria-selected="true" data-tab="text" data-i18n="tabText">Текст · URL</button>
+  <button class="tab" id="tab-scan" role="tab" aria-selected="false" data-tab="scan" data-i18n="tabScan">Скан сайту</button>
+  <button class="tab" id="tab-ocr" role="tab" aria-selected="false" data-tab="ocr" data-i18n="tabOcr">Скріншот</button>
+</nav>
+
+<main>
+  <section id="pane-text" class="pane">
+    <label class="field-label" for="input" data-i18n="popupLabel">Посилання або текст</label>
+    <textarea id="input" class="form-control form-textarea" rows="4" data-i18n-ph="popupPlaceholder" placeholder="https://… або текст повідомлення"></textarea>
+    <div class="row between meta-row">
+      <span id="char-count" class="muted small">0 / 10000</span>
+      <button id="btn-current" class="linklike" type="button" data-i18n="useCurrentTab">Поточна вкладка</button>
+    </div>
+    <button id="btn-check" class="btn btn-primary btn-block" type="button" data-i18n="check">Перевірити</button>
+  </section>
+
+  <section id="pane-scan" class="pane" hidden>
+    <label class="field-label" for="scan-input" data-i18n="scanLabel">Адреса сайту</label>
+    <input id="scan-input" class="form-control" type="url" spellcheck="false" data-i18n-ph="scanPlaceholder" placeholder="https://example.com">
+    <div class="row between meta-row">
+      <span class="muted small" data-i18n="scanHint">SSL, DNS і сигнали сторінки · Start / Pro</span>
+      <button id="btn-scan-current" class="linklike" type="button" data-i18n="useCurrentTab">Поточна вкладка</button>
+    </div>
+    <button id="btn-scan" class="btn btn-primary btn-block" type="button" data-i18n="scanRun">Сканувати сайт</button>
+  </section>
+
+  <section id="pane-ocr" class="pane" hidden>
+    <p class="field-label" data-i18n="ocrLabel">Зображення для OCR</p>
+    <div class="row">
+      <button id="btn-shot" class="btn grow" type="button" data-i18n="checkScreenshot">Скріншот вкладки</button>
+      <button id="btn-file" class="btn grow" type="button" data-i18n="pickFile">Обрати файл</button>
+      <input id="file-input" type="file" accept="image/*" hidden>
+    </div>
+    <p id="ocr-state" class="muted small ocr-state" data-i18n="ocrNone">Нічого не вибрано</p>
+    <button id="btn-ocr-run" class="btn btn-primary btn-block" type="button" data-i18n="checkImage">Перевірити зображення</button>
+  </section>
+
+  <p id="error" class="error" role="alert" hidden></p>
+  <p id="hint" class="muted small" hidden></p>
 
   <section id="result" class="Box" hidden aria-live="polite">
     <div class="Box-header result-head">
@@ -68,23 +108,15 @@
     </div>
     <p id="fb-status" class="fb-status" hidden></p>
   </section>
-
-  <footer class="foot">
-    <div id="profile-card" class="user-profile-card" hidden>
-      <span id="avatar" class="user-avatar-circle" aria-hidden="true">U</span>
-      <span class="user-meta">
-        <span id="user-email" class="user-meta-email"></span>
-        <span id="user-status" class="user-meta-sub muted"></span>
-      </span>
-      <button id="btn-logout" class="btn-icon-logout" type="button" aria-label="Logout">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
-      </button>
-    </div>
-    <button id="btn-login" class="btn btn-sm btn-primary" type="button" data-i18n="loginSso">Увійти через SSO</button>
-    <span id="foot-spacer" class="spacer"></span>
-    <button id="btn-options" class="btn btn-sm" type="button" data-i18n="settings">Налаштування</button>
-  </footer>
 </main>
+
+<footer class="footbar">
+  <button id="btn-open-site" class="linklike" type="button" data-i18n="openSite">Сайт Oxide</button>
+  <span class="spacer"></span>
+  <button id="btn-options" class="icon-btn" type="button" title="Налаштування" aria-label="Налаштування">
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M8 0a8.2 8.2 0 0 1 .701.031C9.444.095 9.99.645 10.16 1.29l.288 1.107c.018.066.079.158.212.224.231.114.454.243.668.386.123.082.233.09.299.071l1.103-.303c.644-.176 1.392.021 1.82.63.27.385.506.792.704 1.218.315.675.111 1.422-.364 1.891l-.814.806c-.049.048-.098.147-.088.294.016.257.016.515 0 .772-.01.147.038.246.088.294l.814.806c.475.469.679 1.216.364 1.891a7.977 7.977 0 0 1-.704 1.217c-.428.61-1.176.807-1.82.63l-1.102-.302c-.067-.019-.177-.011-.3.071a5.909 5.909 0 0 1-.668.386c-.133.066-.194.158-.211.224l-.29 1.106c-.168.646-.715 1.196-1.458 1.26a8.006 8.006 0 0 1-1.402 0c-.743-.064-1.289-.614-1.458-1.26l-.289-1.106c-.018-.066-.079-.158-.212-.224a5.738 5.738 0 0 1-.668-.386c-.123-.082-.233-.09-.299-.071l-1.103.303c-.644.176-1.392-.021-1.82-.63a8.12 8.12 0 0 1-.704-1.218c-.315-.675-.111-1.422.363-1.891l.815-.806c.05-.048.098-.147.088-.294a6.214 6.214 0 0 1 0-.772c.01-.147-.038-.246-.088-.294l-.815-.806C.635 6.045.431 5.298.746 4.623a7.92 7.92 0 0 1 .704-1.217c.428-.61 1.176-.807 1.82-.63l1.102.302c.067.019.177.011.3-.071.214-.143.437-.272.668-.386.133-.066.194-.158.211-.224l.29-1.106C6.009.645 6.556.095 7.299.03 7.53.01 7.764 0 8 0Zm-.571 1.525c-.036.003-.108.036-.137.146l-.289 1.105c-.147.561-.549.967-.998 1.189-.173.086-.34.183-.5.29-.417.278-.97.423-1.529.27l-1.103-.303c-.109-.03-.175.016-.195.045-.22.312-.412.644-.573.99-.014.031-.021.11.059.19l.815.806c.411.406.562.957.53 1.456a4.709 4.709 0 0 0 0 .582c.032.499-.119 1.05-.53 1.456l-.815.806c-.081.08-.073.159-.059.19.162.346.353.677.573.989.02.03.085.076.195.046l1.102-.303c.56-.153 1.113-.008 1.53.27.161.107.328.204.501.29.447.222.85.629.997 1.189l.289 1.105c.029.109.101.143.137.146a6.6 6.6 0 0 0 1.142 0c.036-.003.108-.036.137-.146l.289-1.105c.147-.561.549-.967.998-1.189.173-.086.34-.183.5-.29.417-.278.97-.423 1.529-.27l1.103.303c.109.029.175-.016.195-.045.22-.313.411-.644.573-.99.014-.031.021-.11-.059-.19l-.815-.806c-.411-.406-.562-.957-.53-1.456a4.709 4.709 0 0 0 0-.582c-.032-.499.119-1.05.53-1.456l.815-.806c.081-.08.073-.159.059-.19a6.464 6.464 0 0 0-.573-.989c-.02-.03-.085-.076-.195-.046l-1.102.303c-.56.153-1.113.008-1.53-.27a4.44 4.44 0 0 0-.501-.29c-.447-.222-.85-.629-.997-1.189l-.289-1.105c-.029-.11-.101-.143-.137-.146a6.6 6.6 0 0 0-1.142 0ZM11 8a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM9.5 8a1.5 1.5 0 1 0-3.001.001A1.5 1.5 0 0 0 9.5 8Z"></path></svg>
+  </button>
+</footer>
 <script src="../shared/api.js"></script>
 <script src="popup.js"></script>
 </body>

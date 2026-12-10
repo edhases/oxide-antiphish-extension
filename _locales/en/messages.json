@@ -12,7 +12,7 @@
     "message": "Check links, messages and screenshots for phishing in one click, without leaving the tab."
   },
   "popupLabel": {
-    "message": "Link or message text"
+    "message": "Link or text"
   },
   "popupPlaceholder": {
     "message": "https://… or message text"
@@ -150,7 +150,7 @@
     "message": "Open Oxide website"
   },
   "guestHint": {
-    "message": "Checks work without signing in; sign-in syncs history and enables deep scan."
+    "message": "Guest · checks without sign-in"
   },
   "signedInViaSso": {
     "message": "Signed in via Oxide SSO"
@@ -187,5 +187,65 @@
   },
   "chars": {
     "message": "chars"
+  },
+  "tabText": {
+    "message": "Text · URL"
+  },
+  "tabScan": {
+    "message": "Site scan"
+  },
+  "tabOcr": {
+    "message": "Screenshot"
+  },
+  "scanLabel": {
+    "message": "Site address"
+  },
+  "scanPlaceholder": {
+    "message": "https://example.com"
+  },
+  "scanHint": {
+    "message": "SSL, DNS and page signals · Start / Pro"
+  },
+  "scanRun": {
+    "message": "Scan site"
+  },
+  "ocrLabel": {
+    "message": "Image for OCR"
+  },
+  "pickFile": {
+    "message": "Choose file"
+  },
+  "ocrNone": {
+    "message": "Nothing selected"
+  },
+  "checkImage": {
+    "message": "Check image"
+  },
+  "ocrNeedsImage": {
+    "message": "Take a screenshot or choose a file first"
+  },
+  "ocrShotReady": {
+    "message": "Tab screenshot ready — press \"Check image\""
+  },
+  "ocrFileReady": {
+    "message": "ready to check"
+  },
+  "fileTooBig": {
+    "message": "File is too large (6 MB max)"
+  },
+  "fileReadError": {
+    "message": "Could not read the file"
+  },
+  "restrictedPage": {
+    "message": "This page URL cannot be read (browser internal page)"
+  },
+  "rateLimited": {
+    "message": "Daily check limit reached. Try tomorrow or upgrade your plan."
+  },
+  "today": {
+    "message": "today"
+  },
+  "accountManage": {
+    "message": "Account"
   }
 }

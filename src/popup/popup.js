@@ -1,21 +1,28 @@
-/* Popup: check text/URL/screenshot, deep scan, feedback, SSO entry point.
- * Opened as action popup (364px) or as a full tab by the background
- * context-menu flow (body.tab-mode via ?tab=1). No network on open:
- * only the "current tab" URL is read locally when user asks for it. */
+/* Popup: text/URL check, deep scan, OCR (tab screenshot or file), SSO.
+ * Bitwarden-style layout: tabs + one primary action per pane, compact top
+ * bar with an account chip, thin footer. Network is only touched on an
+ * explicit user action (check/scan/feedback) or when the account panel is
+ * opened while signed in. Opened as a full tab by the context-menu flow
+ * (?tab=1). */
 (function () {
   'use strict';
   const A = window.OxideApi;
   const $ = (id) => document.getElementById(id);
+  let settings = null;
+  let lastResult = null;
+  let imageB64 = '';
+  let planLoaded = false;
+
   const els = {
-    input: $('input'), count: $('char-count'), error: $('error'), hint: $('hint'),
+    input: $('input'), count: $('char-count'), scanInput: $('scan-input'),
+    ocrState: $('ocr-state'), fileInput: $('file-input'),
+    error: $('error'), hint: $('hint'),
     result: $('result'), badge: $('risk-badge'), conf: $('confidence'), type: $('result-type'),
     bar: $('bar-fill'), reasoning: $('reasoning'), threatsWrap: $('threats-wrap'), threats: $('threats'),
-    rules: $('rules'), rulesClean: $('rules-clean'), ml: $('ml-line'),
-    authState: $('auth-state'), userLine: $('user-line'), fbStatus: $('fb-status'),
-    btnCheck: $('btn-check'), btnScan: $('btn-scan'), btnShot: $('btn-shot'),
+    rules: $('rules'), rulesClean: $('rules-clean'), rulesWrap: $('rules-wrap'), ml: $('ml-line'),
+    fbRow: $('fb-row'), fbStatus: $('fb-status'), fbSafe: $('fb-safe'), fbThreat: $('fb-threat'),
+    btnCheck: $('btn-check'), btnScan: $('btn-scan'), btnOcr: $('btn-ocr-run'),
   };
-  let lastResult = null;
-  let settings = null;
 
   const i18n = (key, fallback) => {
     try {
@@ -34,18 +41,20 @@
     document.documentElement.lang = String(uiLang).slice(0, 2);
   }
 
-  function showError(msg) {
-    els.error.hidden = !msg;
-    els.error.textContent = msg || '';
-  }
-  function setBusy(busy) {
-    [els.btnCheck, els.btnScan, els.btnShot].forEach((b) => { b.disabled = busy; });
+  function showError(msg) { els.error.hidden = !msg; els.error.textContent = msg || ''; }
+  function showHint(msg) { els.hint.hidden = !msg; els.hint.textContent = msg || ''; }
+
+  function setBusy(busy, which) {
+    [els.btnCheck, els.btnScan, els.btnOcr].forEach((b) => { b.disabled = busy; });
     els.input.disabled = busy;
-    const cur = $('btn-current'); if (cur) cur.disabled = busy;
-    const login = $('btn-login'); if (login) login.disabled = busy;
-    if (busy) { els.btnCheck.dataset.label = els.btnCheck.textContent; els.btnCheck.textContent = i18n('checking', 'Перевіряємо…'); }
-    else if (els.btnCheck.dataset.label) { els.btnCheck.textContent = els.btnCheck.dataset.label; }
+    els.scanInput.disabled = busy;
+    const btn = which === 'scan' ? els.btnScan : which === 'ocr' ? els.btnOcr : which === 'analyze' ? els.btnCheck : null;
+    if (btn) {
+      if (busy) { btn.dataset.label = btn.textContent; btn.textContent = i18n('checking', 'Перевіряємо…'); }
+      else if (btn.dataset.label) { btn.textContent = btn.dataset.label; }
+    }
   }
+
   function el(tag, cls, text) {
     const n = document.createElement(tag);
     if (cls) n.className = cls;
@@ -53,72 +62,105 @@
     return n;
   }
 
+  /* ── Auth ─────────────────────────────────────────────────────────── */
   function renderAuth() {
     const info = A.tokenInfo(settings && settings.token);
     const signedIn = info.valid && !info.expired;
     const expired = info.valid && info.expired;
-    // Header pill: short status only (identity lives in the footer profile card).
-    if (signedIn) {
-      els.authState.textContent = i18n('signedIn', 'Увійшли');
-      els.authState.className = 'Label Label--success';
-    } else if (expired) {
-      els.authState.textContent = i18n('sessionExpiredShort', 'Сесія прострочена');
-      els.authState.className = 'Label Label--warning';
-    } else {
-      els.authState.textContent = i18n('guest', 'Гість');
-      els.authState.className = 'Label Label--secondary';
-    }
-    const card = $('profile-card');
-    const spacer = $('foot-spacer');
-    if (spacer) spacer.hidden = signedIn || expired;
-    if (card) {
-      card.hidden = !(signedIn || expired);
-      $('avatar').textContent = (info.email.charAt(0) || 'U').toUpperCase();
-      $('user-email').textContent = info.email || i18n('accountSso', 'Oxide SSO');
-      $('user-status').textContent = signedIn
-        ? i18n('signedInViaSso', 'Увійшли через Oxide SSO')
-        : i18n('sessionExpired', 'SSO-сесія прострочена — увійдіть ще раз.');
-    }
+    const name = info.email || '';
+    $('chip-avatar').textContent = signedIn || expired ? (name.charAt(0) || 'O').toUpperCase() : '?';
+    $('chip-label').textContent = signedIn ? (name || i18n('signedIn', 'Увійшли')) : expired ? i18n('sessionExpiredShort', 'Сесія прострочена') : i18n('guest', 'Гість');
+    $('avatar').textContent = (name.charAt(0) || 'U').toUpperCase();
+    $('user-email').textContent = name || (signedIn || expired ? 'Oxide SSO' : i18n('guest', 'Гість'));
+    $('user-status').textContent = signedIn
+      ? i18n('signedInViaSso', 'Увійшли через Oxide SSO')
+      : expired ? i18n('sessionExpired', 'SSO-сесія прострочена — увійдіть ще раз.')
+      : i18n('guestHint', 'Перевірки доступні без входу');
     $('btn-login').hidden = signedIn;
+    $('btn-logout').hidden = !(signedIn || expired);
+    $('link-account').hidden = !(signedIn || expired);
+    if (!(signedIn || expired)) { $('plan-row').hidden = true; planLoaded = false; }
+  }
+
+  async function loadPlan() {
+    if (planLoaded || !settings.token) return;
+    planLoaded = true;
+    try {
+      const s = await A.getSubscription({ settings });
+      const plan = String(s.plan || '').trim();
+      const limit = Number(s.dailyLimit) || 0;
+      const used = Number(s.usedToday) || 0;
+      const remaining = Number(s.remainingToday);
+      $('plan-name').textContent = plan || 'Free';
+      const parts = [];
+      if (limit > 0) parts.push((Number.isFinite(remaining) ? remaining : Math.max(0, limit - used)) + '/' + limit + ' ' + i18n('today', 'сьогодні'));
+      if (Number(s.ocrLimit) > 0) parts.push('OCR ' + (Number(s.ocrUsedToday) || 0) + '/' + s.ocrLimit);
+      $('plan-usage').textContent = parts.join(' · ');
+      $('plan-row').hidden = !plan;
+    } catch { planLoaded = false; }
+  }
+
+  function toggleAccountPanel(force) {
+    const panel = $('account-panel');
+    const chip = $('btn-account');
+    const open = typeof force === 'boolean' ? force : panel.hidden;
+    panel.hidden = !open;
+    chip.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (open) loadPlan();
+  }
+
+  async function openSso() {
+    const info = A.tokenInfo(settings.token);
+    if (info.valid && info.expired) {
+      await A.saveSettings({ token: '' });
+      settings = await A.getSettings();
+      renderAuth();
+    }
+    const url = A.buildSsoUrl(settings.apiBase);
+    const api = A.extApi;
+    if (api && api.tabs && api.tabs.create) {
+      api.tabs.create({ url });
+      showHint(i18n('ssoHint', 'Увійдіть у SSO — токен сам підхопиться у плагін, цю вкладку можна закрити.'));
+    } else { window.open(url, '_blank'); }
   }
 
   async function doLogout() {
     await A.saveSettings({ token: '' });
     settings = await A.getSettings();
     renderAuth();
-    showHint(i18n('loggedOut', 'Сесію плагіна очищено (на сайті ви лишаєтесь увійденими).'));
+    toggleAccountPanel(false);
+    showHint(i18n('loggedOut', 'Сесію плагіна очищено.'));
   }
 
+  /* ── Result ───────────────────────────────────────────────────────── */
   function setBadge(result) {
     if (!settings || !settings.badge) return;
     const api = A.extApi;
-    if (!api || !api.action && !api.browserAction) return;
-    const action = api.action || api.browserAction;
+    const action = api && (api.action || api.browserAction);
+    if (!action || !action.setBadgeText) return;
     try {
       const meta = A.riskMeta(result.overallRisk);
-      if (action.setBadgeText) action.setBadgeText({ text: meta.badgeText });
-      if (action.setBadgeBackgroundColor) action.setBadgeBackgroundColor({ color: meta.badgeColor });
-    } catch { /* badge is cosmetic */ }
+      action.setBadgeText({ text: meta.badgeText });
+      action.setBadgeBackgroundColor({ color: meta.badgeColor });
+    } catch { /* cosmetic */ }
   }
 
   function renderResult(raw) {
-    const res = typeof raw === 'object' && raw && raw.overallRisk !== undefined ? A.normalizeResult(raw) : A.normalizeResult(raw);
+    const res = A.normalizeResult(raw);
     if (!res) return;
     lastResult = res;
     const meta = A.riskMeta(res.overallRisk);
     els.badge.textContent = i18n('risk_' + meta.risk, meta.risk === 'unknown' ? 'Не вдалося визначити' : meta.risk);
     els.badge.className = 'Label ' + (meta.risk === 'high' ? 'Label--danger' : meta.risk === 'low' ? 'Label--success' : 'Label--secondary');
-    els.conf.textContent = res.confidence != null
-      ? i18n('confidence', 'Впевненість') + ': ' + (res.confidence * 100).toFixed(1) + '%'
-      : '';
+    els.conf.textContent = res.confidence != null ? i18n('confidence', 'Впевненість') + ': ' + (res.confidence * 100).toFixed(1) + '%' : '';
     const typeKey = { url: 'typeUrl', text: 'typeText', message: 'typeText', image: 'typeImage' }[String(res.type || '').toLowerCase()];
     els.type.textContent = typeKey ? i18n(typeKey, res.type) : (res.type || '');
     els.type.hidden = !res.type;
     const pct = res.confidence != null ? Math.round(Math.min(1, Math.max(0, res.confidence)) * 100) : 0;
     els.bar.style.width = pct + '%';
     els.bar.style.background = meta.barColor;
-    const barBox = els.bar.parentElement;
-    if (barBox) { barBox.setAttribute('aria-valuenow', String(pct)); barBox.setAttribute('aria-label', i18n('confidence', 'Впевненість') + ': ' + pct + '%'); }
+    const bar = els.bar.parentElement;
+    if (bar) { bar.setAttribute('aria-valuenow', String(pct)); bar.setAttribute('aria-label', i18n('confidence', 'Впевненість') + ': ' + pct + '%'); }
     const reasoning = A.cleanReasoning(res.reasoning, res.ruleMatches.length > 0);
     els.reasoning.textContent = reasoning;
     els.reasoning.hidden = !reasoning;
@@ -135,8 +177,7 @@
       li.appendChild(document.createTextNode(sev + det));
       return li;
     }));
-    const rulesWrap = $('rules-wrap');
-    if (rulesWrap) rulesWrap.hidden = res.ruleMatches.length === 0;
+    els.rulesWrap.hidden = res.ruleMatches.length === 0;
     els.rulesClean.hidden = res.ruleMatches.length !== 0;
     els.rulesClean.textContent = i18n('rulesClean', 'Порушень правил не знайдено');
     const showMl = !!(res.mlRisk && res.mlConfidence != null);
@@ -145,69 +186,60 @@
       ? i18n('mlClassifier', 'Нейронний класифікатор ModernBERT') + ': ' + res.mlRisk + ' (' + i18n('confidence', 'Впевненість') + ': ' + (res.mlConfidence * 100).toFixed(1) + '%)'
       : '';
     els.fbStatus.hidden = true;
-    const fbRow = $('fb-row');
-    if (fbRow) fbRow.hidden = !res.analysisId;
-    $('fb-safe').disabled = $('fb-threat').disabled = !res.analysisId;
+    els.fbRow.hidden = !res.analysisId;
+    els.fbSafe.disabled = els.fbThreat.disabled = !res.analysisId;
     els.result.hidden = false;
     setBadge(res);
   }
 
-  async function runCheck(kind) {
-    showError('');
-    els.hint.hidden = true;
-    const text = els.input.value.trim();
-    setBusy(true);
-    try {
-      let data;
-      if (kind === 'scan') {
-        if (!/^https?:\/\//i.test(text)) throw new Error(i18n('needUrl', 'Для глибокого скану потрібен URL'));
-        data = await A.siteScan(text, { settings });
-        renderScan(data);
-      } else if (kind === 'shot') {
-        const dataUrl = await captureTab();
-        if (!dataUrl) throw new Error(i18n('screenshotUnavailable', 'Не вдалося зробити скріншот цієї сторінки'));
-        const b64 = dataUrl.includes(',') ? dataUrl.split(',', 2)[1] : dataUrl;
-        data = await A.analyze('', { settings, imageBase64: b64 });
-        renderResult(data);
-      } else {
-        if (!text) throw new Error(i18n('emptyInput', 'Введіть текст або посилання'));
-        data = await A.analyze(text, { settings });
-        renderResult(data);
-      }
-    } catch (e) {
-      // Keep the previous verdict visible — a transient error must not erase it.
-      showError(friendlyError(e));
-    } finally { setBusy(false); }
-  }
-
   function renderScan(data) {
-    const res = A.normalizeResult({
+    renderResult({
       overallRisk: data.overallRisk, confidence: data.confidence, type: 'site-scan',
       threatMatches: data.threatMatches || [],
-      reasoning: scanReasoning(data),
       ruleMatches: (data.scanResult && Array.isArray(data.scanResult.signals))
         ? data.scanResult.signals.map((s) => ({ name: String((s && (s.name || s.title)) || s), severity: '', detail: String((s && (s.detail || s.description)) || '') }))
         : [],
       mlRisk: data.pageRisk || data.urlRisk, cached: false,
     });
-    renderResult(res);
-  }
-  function scanReasoning(d) {
-    const parts = [];
-    const sr = d.scanResult || {};
-    if (sr.sslValid === true) parts.push('SSL ✓' + (sr.issuer ? ' (' + sr.issuer + ')' : ''));
-    else if (sr.sslValid === false) parts.push('SSL ✗');
-    if (d.pageRisk) parts.push('pageRisk: ' + d.pageRisk);
-    if (d.urlRisk) parts.push('urlRisk: ' + d.urlRisk);
-    return parts.join(' · ');
   }
 
   function friendlyError(e) {
     if (e && e.code === 'UPGRADE_REQUIRED') return i18n('upgradeRequired', 'Глибокий скан доступний на тарифах Start і Pro.');
     if (e && e.status === 401) return i18n('unauthorized', 'Сесія недійсна. Увійдіть через SSO ще раз.');
+    if (e && e.status === 429) return i18n('rateLimited', 'Перевищено денний ліміт перевірок. Спробуйте завтра або змініть тариф.');
     if (e && e.name === 'AbortError') return i18n('timeout', 'Сервер не відповів вчасно. Спробуйте ще раз.');
     if (e && e.message === 'Failed to fetch') return i18n('networkError', 'Немає зв’язку із сервером Oxide. Перевірте мережу.');
     return (e && e.message) || String(e);
+  }
+
+  /* ── Actions ──────────────────────────────────────────────────────── */
+  async function runAnalyze() {
+    const text = els.input.value.trim();
+    if (!text) { showError(i18n('emptyInput', 'Введіть текст або посилання')); return; }
+    showError(''); showHint('');
+    setBusy(true, 'analyze');
+    try {
+      renderResult(await A.analyze(text, { settings }));
+    } catch (e) { showError(friendlyError(e)); } finally { setBusy(false, 'analyze'); }
+  }
+
+  async function runScan() {
+    const url = els.scanInput.value.trim();
+    if (!/^https?:\/\//i.test(url)) { showError(i18n('needUrl', 'Для глибокого скану потрібен URL')); return; }
+    showError(''); showHint('');
+    setBusy(true, 'scan');
+    try {
+      renderScan(await A.siteScan(url, { settings }));
+    } catch (e) { showError(friendlyError(e)); } finally { setBusy(false, 'scan'); }
+  }
+
+  async function runOcr() {
+    if (!imageB64) { showError(i18n('ocrNeedsImage', 'Спочатку зробіть скріншот або оберіть файл')); return; }
+    showError(''); showHint('');
+    setBusy(true, 'ocr');
+    try {
+      renderResult(await A.analyze('', { settings, imageBase64: imageB64 }));
+    } catch (e) { showError(friendlyError(e)); } finally { setBusy(false, 'ocr'); }
   }
 
   function captureTab() {
@@ -221,7 +253,33 @@
     });
   }
 
-  async function fillCurrentTab() {
+  function setOcrState(label) { els.ocrState.textContent = label; }
+
+  async function takeScreenshot() {
+    showError('');
+    const dataUrl = await captureTab();
+    if (!dataUrl) { showError(i18n('screenshotUnavailable', 'Не вдалося зробити скріншот цієї сторінки')); return; }
+    imageB64 = dataUrl.includes(',') ? dataUrl.split(',', 2)[1] : dataUrl;
+    setOcrState(i18n('ocrShotReady', 'Скріншот вкладки готовий — натисніть «Перевірити зображення»'));
+    els.btnOcr.disabled = false;
+  }
+
+  function pickFile(file) {
+    if (!file) return;
+    showError('');
+    if (file.size > 6 * 1024 * 1024) { showError(i18n('fileTooBig', 'Файл завеликий (максимум 6 МБ)')); return; }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const s = String(reader.result || '');
+      imageB64 = s.includes(',') ? s.split(',', 2)[1] : s;
+      setOcrState(file.name + ' — ' + i18n('ocrFileReady', 'готово до перевірки'));
+      els.btnOcr.disabled = false;
+    };
+    reader.onerror = () => showError(i18n('fileReadError', 'Не вдалося прочитати файл'));
+    reader.readAsDataURL(file);
+  }
+
+  async function fillCurrentTab(target) {
     const api = A.extApi;
     if (!api || !api.tabs || !api.tabs.query) return;
     try {
@@ -230,31 +288,24 @@
         if (p && typeof p.then === 'function') p.then(res, () => res([]));
       });
       const url = tabs && tabs[0] && tabs[0].url;
-      if (url && /^https?:\/\//i.test(url)) { els.input.value = url; updateCount(); }
+      if (url && /^https?:\/\//i.test(url)) {
+        if (target === 'scan') els.scanInput.value = url; else { els.input.value = url; updateCount(); }
+      } else {
+        showError(i18n('restrictedPage', 'Ця сторінка недоступна для читання адреси (внутрішня сторінка браузера)'));
+      }
     } catch { /* restricted page */ }
   }
 
   function updateCount() { els.count.textContent = els.input.value.length + ' / 10000 ' + i18n('chars', 'символів'); }
 
-  async function openSso() {
-    const info = A.tokenInfo(settings.token);
-    if (info.valid && info.expired) {
-      // Expired session: clear and go straight to SSO in the same click.
-      await A.saveSettings({ token: '' });
-      settings = await A.getSettings();
-      renderAuth();
-    }
-    const url = A.buildSsoUrl(settings.apiBase);
-    const api = A.extApi;
-    if (api && api.tabs && api.tabs.create) {
-      api.tabs.create({ url });
-      showHint(i18n('ssoHint', 'Увійдіть у SSO — токен сам підхопиться у плагін, цю вкладку можна закрити.'));
-    } else {
-      window.open(url, '_blank');
-    }
+  function switchTab(name) {
+    ['text', 'scan', 'ocr'].forEach((t) => {
+      $('tab-' + t).setAttribute('aria-selected', t === name ? 'true' : 'false');
+      $('pane-' + t).hidden = t !== name;
+    });
+    const focus = name === 'scan' ? els.scanInput : name === 'ocr' ? els.btnOcr : els.input;
+    if (focus) focus.focus();
   }
-
-  function showHint(msg) { els.hint.hidden = false; els.hint.textContent = msg; }
 
   async function doFeedback(risk) {
     if (!lastResult || !lastResult.analysisId) return;
@@ -262,7 +313,7 @@
       await A.feedback(lastResult.analysisId, risk, { settings });
       els.fbStatus.hidden = false;
       els.fbStatus.textContent = i18n('feedbackThanks', 'Дякуємо! Відгук надіслано.');
-      $('fb-safe').disabled = $('fb-threat').disabled = true;
+      els.fbSafe.disabled = els.fbThreat.disabled = true;
     } catch (e) { showError(friendlyError(e)); }
   }
 
@@ -271,19 +322,26 @@
     settings = await A.getSettings();
     renderAuth();
     updateCount();
+    setOcrState(i18n('ocrNone', 'Нічого не вибрано'));
+    els.btnOcr.disabled = true;
+
     els.input.addEventListener('input', updateCount);
-    els.btnCheck.addEventListener('click', () => runCheck('analyze'));
-    els.btnScan.addEventListener('click', () => runCheck('scan'));
-    els.btnShot.addEventListener('click', () => runCheck('shot'));
-    $('btn-current').addEventListener('click', fillCurrentTab);
+    $('tab-text').addEventListener('click', () => switchTab('text'));
+    $('tab-scan').addEventListener('click', () => switchTab('scan'));
+    $('tab-ocr').addEventListener('click', () => switchTab('ocr'));
+    els.btnCheck.addEventListener('click', runAnalyze);
+    els.btnScan.addEventListener('click', runScan);
+    els.btnOcr.addEventListener('click', runOcr);
+    $('btn-shot').addEventListener('click', takeScreenshot);
+    $('btn-file').addEventListener('click', () => els.fileInput.click());
+    els.fileInput.addEventListener('change', () => pickFile(els.fileInput.files && els.fileInput.files[0]));
+    $('btn-current').addEventListener('click', () => fillCurrentTab('text'));
+    $('btn-scan-current').addEventListener('click', () => fillCurrentTab('scan'));
+    $('btn-account').addEventListener('click', () => toggleAccountPanel());
     $('btn-login').addEventListener('click', openSso);
-    const btnLogout = $('btn-logout');
-    if (btnLogout) btnLogout.addEventListener('click', doLogout);
-    els.input.addEventListener('keydown', (ev) => {
-      if ((ev.ctrlKey || ev.metaKey) && ev.key === 'Enter') runCheck('analyze');
-    });
-    $('fb-safe').addEventListener('click', () => doFeedback('low'));
-    $('fb-threat').addEventListener('click', () => doFeedback('high'));
+    $('btn-logout').addEventListener('click', doLogout);
+    els.fbSafe.addEventListener('click', () => doFeedback('low'));
+    els.fbThreat.addEventListener('click', () => doFeedback('high'));
     $('btn-open-site').addEventListener('click', () => {
       const url = settings.apiBase + '/';
       if (A.extApi && A.extApi.tabs) A.extApi.tabs.create({ url }); else window.open(url, '_blank');
@@ -293,24 +351,30 @@
       if (api && api.runtime && api.runtime.openOptionsPage) api.runtime.openOptionsPage();
       else if (api && api.tabs) api.tabs.create({ url: api.runtime.getURL('src/options/options.html') });
     });
-    const params = new URLSearchParams(location.search);
-    if (params.get('tab') === '1') document.body.classList.add('tab-mode');
+    els.input.addEventListener('keydown', (ev) => {
+      if ((ev.ctrlKey || ev.metaKey) && ev.key === 'Enter') runAnalyze();
+    });
+    els.scanInput.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') runScan(); });
+    document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') toggleAccountPanel(false); });
+
+    if (new URLSearchParams(location.search).get('tab') === '1') document.body.classList.add('tab-mode');
+
     const pending = await A.storageGet(A.STORAGE_KEYS.pending);
     const p = pending[A.STORAGE_KEYS.pending];
     if (p) {
-      if (p.text && !els.input.value) els.input.value = String(p.text).slice(0, 10000);
+      if (p.text) { els.input.value = String(p.text).slice(0, 10000); updateCount(); }
       if (p.result) renderResult(p.result);
       else if (p.error) showError(p.error);
-      else if (p.text) runCheck('analyze');
-      updateCount();
+      else if (p.text) runAnalyze();
       await A.storageRemove(A.STORAGE_KEYS.pending);
     }
-    // Live auth sync: content bridge stores token while popup is open.
+
     const api = A.extApi;
     if (api && api.storage && api.storage.onChanged) {
       api.storage.onChanged.addListener((changes, area) => {
         if (area === 'local' && changes[A.STORAGE_KEYS.token]) {
           settings = Object.assign({}, settings, { token: changes[A.STORAGE_KEYS.token].newValue || '' });
+          planLoaded = false;
           renderAuth();
           if (settings.token) showHint(i18n('ssoCaptured', 'SSO-сесію підключено.'));
         }
