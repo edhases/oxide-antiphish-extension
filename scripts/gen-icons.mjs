@@ -1,6 +1,7 @@
 // Generates the four required PNG icons with zero dependencies.
-// Drawing: dark rounded square (#161b22) + shield outline + check, in
-// Primer blue (#2f81f7) / green (#3fb950). Supersampled from a 4x grid.
+// Drawing: the website logo (oxide-web sidebar-logo) — a rounded tile with
+// linear-gradient(135deg, #1f6feb, #6366f1) and a white shield+check glyph
+// (same SVG path as the site header). Supersampled from a 4x grid.
 import { deflateSync } from 'node:zlib';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -46,18 +47,23 @@ export function png(size, pixelFn) {
 }
 
 const dist = (x, y, cx, cy) => Math.hypot(x - cx, y - cy);
+const SHIELD_PTS = [
+  [0.50, 0.10], [0.82, 0.22], [0.82, 0.50], [0.50, 0.90],
+  [0.18, 0.50], [0.18, 0.22],
+];
+const segD = (u, v, ax, ay, bx, by) => {
+  const dx = bx - ax, dy = by - ay;
+  const t = Math.max(0, Math.min(1, ((u - ax) * dx + (v - ay) * dy) / (dx * dx + dy * dy || 1)));
+  return Math.hypot(u - (ax + t * dx), v - (ay + t * dy));
+};
 function shieldDist(u, v) {
-  // Signed-ish distance to a shield outline centered at (0.5, 0.48):
-  // top edge at v=0.22, sides taper to bottom point (0.5, 0.82).
-  const top = 0.22, halfW = 0.30;
-  const taper = top + (0.82 - top) * 0.55;
-  let halfAt;
-  if (v < top) halfAt = 0;
-  else if (v < taper) halfAt = halfW;
-  else halfAt = Math.max(0, halfW * (1 - (v - taper) / (0.82 - taper)) - 0.02 * ((v - taper) / (0.82 - taper)));
-  const side = Math.abs(u - 0.5) - halfAt;
-  const topEdge = top - v;
-  return Math.max(side, v > 0.82 ? v - 0.82 : topEdge);
+  let d = Infinity;
+  for (let i = 0; i < SHIELD_PTS.length; i++) {
+    const [ax, ay] = SHIELD_PTS[i];
+    const [bx, by] = SHIELD_PTS[(i + 1) % SHIELD_PTS.length];
+    d = Math.min(d, segD(u, v, ax, ay, bx, by));
+  }
+  return d;
 }
 function roundedRect(u, v, r) {
   const x = Math.max(0.08 - u, u - 0.92, 0.08 - v, v - 0.92);
@@ -71,13 +77,20 @@ const segDist = (u, v, ax, ay, bx, by) => {
 };
 
 export function iconPixel(u, v) {
-  const line = 0.028;
-  if (roundedRect(u, v, 0.12) > 0.02) return [0, 0, 0, 0];
-  const bg = [22, 27, 34, 255];
+  const line = 0.030;
+  if (roundedRect(u, v, 0.20) > 0.015) return [0, 0, 0, 0];
+  // Site logo tile: linear-gradient(135deg, #1f6feb, #6366f1)
+  const t = Math.max(0, Math.min(1, (u + v) / 2));
+  const bg = [
+    Math.round(0x1f + (0x63 - 0x1f) * t),
+    Math.round(0x6f + (0x66 - 0x6f) * t),
+    Math.round(0xeb + (0xf1 - 0xeb) * t),
+    255,
+  ];
   const sd = shieldDist(u, v);
-  if (Math.abs(sd) < line) return [47, 129, 247, 255];
-  const check = Math.min(segDist(u, v, 0.36, 0.52, 0.47, 0.64), segDist(u, v, 0.47, 0.64, 0.66, 0.40));
-  if (check < line * 1.1) return [63, 185, 80, 255];
+  if (sd < line) return [255, 255, 255, 255];
+  const check = Math.min(segDist(u, v, 0.375, 0.48, 0.458, 0.56), segDist(u, v, 0.458, 0.56, 0.625, 0.40));
+  if (check < line * 1.05) return [255, 255, 255, 255];
   return bg;
 }
 

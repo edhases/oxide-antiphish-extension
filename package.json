@@ -1,7 +1,7 @@
 {
   "name": "oxide-antiphish-extension",
-  "version": "1.0.0",
-  "description": "Oxide Antiphish browser extension (Chromium MV2/MV3, Firefox MV2/MV3) — zero-dependency build",
+  "version": "1.1.0",
+  "description": "Oxide Antiphish browser extension (Chromium MV2/MV3, Firefox MV2/MV3) \u2014 zero-dependency build",
   "private": true,
   "type": "commonjs",
   "scripts": {
@@ -11,6 +11,8 @@
     "build": "node scripts/build.mjs",
     "check": "node scripts/validate.mjs && node --test test/api.test.mjs && node scripts/build.mjs"
   },
-  "engines": { "node": ">=18" },
+  "engines": {
+    "node": ">=18"
+  },
   "license": "MIT"
 }

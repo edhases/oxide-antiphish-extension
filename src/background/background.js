@@ -85,7 +85,7 @@
   if (api.runtime && api.runtime.onMessage) {
     api.runtime.onMessage.addListener((message, sender, sendResponse) => {
       if (!message || message.type !== 'oxide_auth_token') return undefined;
-      const fromSite = sender && sender.tab && sender.tab.url && /^https?:\/\/(antiphish\.oxideteam\.pp\.ua|localhost|127\.0\.0\.1)([:/]|$)/.test(sender.tab.url);
+      const fromSite = sender && sender.tab && sender.tab.url && /^https:\/\/antiphish\.oxideteam\.pp\.ua([:/]|$)/.test(sender.tab.url);
       if (!fromSite) return undefined;
       const token = String(message.token || '').trim();
       if (!token) return undefined;

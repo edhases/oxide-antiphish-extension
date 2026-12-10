@@ -2,31 +2,53 @@
   "manifest_version": 3,
   "name": "__MSG_extName__",
   "description": "__MSG_extDescription__",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "default_locale": "uk",
-  "icons": { "16": "icons/icon16.png", "32": "icons/icon32.png", "48": "icons/icon48.png", "128": "icons/icon128.png" },
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
   "action": {
     "default_popup": "src/popup/popup.html",
     "default_title": "__MSG_extName__",
-    "default_icon": { "16": "icons/icon16.png", "32": "icons/icon32.png" }
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png"
+    }
   },
   "options_page": "src/options/options.html",
-  "background": { "scripts": ["src/shared/api.js", "src/background/background.js"] },
-  "permissions": ["storage", "contextMenus", "activeTab"],
+  "background": {
+    "scripts": [
+      "src/shared/api.js",
+      "src/background/background.js"
+    ]
+  },
+  "permissions": [
+    "storage",
+    "contextMenus",
+    "activeTab"
+  ],
   "host_permissions": [
     "https://antiphish.oxideteam.pp.ua/*",
-    "http://localhost:8080/*",
-    "http://127.0.0.1:8080/*",
     "https://auth.oxideteam.pp.ua/*"
   ],
   "content_scripts": [
     {
-      "matches": ["https://antiphish.oxideteam.pp.ua/*", "http://localhost:8080/*", "http://127.0.0.1:8080/*"],
-      "js": ["src/content/site-bridge.js"],
+      "matches": [
+        "https://antiphish.oxideteam.pp.ua/*"
+      ],
+      "js": [
+        "src/content/site-bridge.js"
+      ],
       "run_at": "document_idle"
     }
   ],
   "browser_specific_settings": {
-    "gecko": { "id": "oxide-antiphish@oxideteam.pp.ua", "strict_min_version": "140.0" }
+    "gecko": {
+      "id": "oxide-antiphish@oxideteam.pp.ua",
+      "strict_min_version": "140.0"
+    }
   }
 }

@@ -51,9 +51,16 @@
   function renderAuth() {
     const info = A.tokenInfo(settings && settings.token);
     const hasKey = !!(settings && settings.token) || !!(settings && settings.apiKey);
-    els.authState.textContent = info.valid && !info.expired
-      ? (info.email || i18n('signedIn', 'Увійшли'))
-      : hasKey ? i18n('apiKeyAuth', 'API-ключ') : i18n('guest', 'Гість');
+    if (info.valid && !info.expired) {
+      els.authState.textContent = info.email || i18n('signedIn', 'Увійшли');
+      els.authState.className = 'Label Label--success';
+    } else if (info.valid && info.expired) {
+      els.authState.textContent = i18n('sessionExpiredShort', 'Сесія прострочена');
+      els.authState.className = 'Label Label--warning';
+    } else {
+      els.authState.textContent = i18n('guest', 'Гість');
+      els.authState.className = 'Label Label--secondary';
+    }
     els.userLine.hidden = !(info.valid && info.email);
     els.userLine.textContent = info.email || '';
     $('btn-login').textContent = info.valid && !info.expired
@@ -79,7 +86,7 @@
     lastResult = res;
     const meta = A.riskMeta(res.overallRisk);
     els.badge.textContent = i18n('risk_' + meta.risk, meta.risk);
-    els.badge.style.background = meta.barColor;
+    els.badge.className = 'Label ' + (meta.risk === 'high' ? 'Label--danger' : meta.risk === 'medium' ? 'Label--warning' : 'Label--success');
     els.conf.textContent = i18n('confidence', 'Впевненість') + ': ' + (res.confidence * 100).toFixed(1) + '%';
     els.type.textContent = res.type || '';
     els.type.hidden = !res.type;

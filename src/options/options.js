@@ -11,35 +11,28 @@
   function applyI18n() {
     document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = i18n(el.dataset.i18n, el.textContent); });
   }
+
   function renderAccount() {
     const info = A.tokenInfo(settings.token);
-    const state = $('account-state');
-    if (info.valid && !info.expired) {
-      state.textContent = i18n('signedInAs', 'Увійшли') + ': ' + (info.email || info.userId || 'SSO');
-      $('btn-login').disabled = true; $('btn-logout').disabled = false;
-    } else if (info.valid && info.expired) {
-      state.textContent = i18n('sessionExpired', 'SSO-сесія прострочена — увійдіть ще раз.');
-      $('btn-login').disabled = false; $('btn-logout').disabled = false;
-    } else if (settings.apiKey) {
-      state.textContent = i18n('apiKeyAuth', 'API-ключ збережено');
-      $('btn-login').disabled = false; $('btn-logout').disabled = true;
-    } else {
-      state.textContent = i18n('guestLong', 'Гість: перевірки працюють без входу, вхід потрібен для синхронізації та глибокого скану.');
-      $('btn-login').disabled = false; $('btn-logout').disabled = true;
-    }
-    $('token-input').value = settings.token || '';
-    $('apikey-input').value = settings.apiKey || '';
+    const signedIn = info.valid && !info.expired;
+    const expired = info.valid && info.expired;
+    const name = info.email || '';
+    $('user-email').textContent = name || (signedIn || expired ? i18n('signedIn', 'Увійшли') : i18n('guest', 'Гість'));
+    $('user-status').textContent = signedIn
+      ? i18n('signedInViaSso', 'Увійшли через Oxide SSO')
+      : expired ? i18n('sessionExpired', 'SSO-сесія прострочена — увійдіть ще раз.')
+      : i18n('guestHint', 'Перевірки працюють без входу; вхід — для синхронізації та глибокого скану.');
+    $('avatar').textContent = (name.charAt(0) || (signedIn ? 'O' : 'U')).toUpperCase();
+    // Exactly one primary action at a time.
+    $('btn-login').hidden = signedIn;
+    $('btn-logout').hidden = !(signedIn || expired);
   }
 
   async function save() {
     settings = await A.saveSettings({
-      apiBase: $('api-base').value,
-      apiKey: $('apikey-input').value.trim(),
-      token: $('token-input').value.trim(),
       menus: $('opt-menus').checked,
       badge: $('opt-badge').checked,
     });
-    $('api-base').value = settings.apiBase;
     renderAccount();
     const saved = $('saved'); saved.hidden = false; saved.textContent = i18n('saved', 'Збережено');
     setTimeout(() => { saved.hidden = true; }, 2500);
@@ -48,14 +41,12 @@
   async function init() {
     applyI18n();
     settings = await A.getSettings();
-    $('api-base').value = settings.apiBase;
     $('opt-menus').checked = settings.menus;
     $('opt-badge').checked = settings.badge;
-    $('link-site').href = settings.apiBase + '/';
     renderAccount();
     $('btn-save').addEventListener('click', save);
     $('btn-login').addEventListener('click', () => {
-      const url = A.buildSsoUrl($('api-base').value || settings.apiBase);
+      const url = A.buildSsoUrl(settings.apiBase);
       if (A.extApi && A.extApi.tabs) A.extApi.tabs.create({ url }); else window.open(url, '_blank');
     });
     $('btn-logout').addEventListener('click', async () => {

@@ -130,7 +130,9 @@
     const data = await storageGet([STORAGE_KEYS.settings, STORAGE_KEYS.token]);
     const s = data[STORAGE_KEYS.settings] || {};
     return {
-      apiBase: normalizeBase(s.apiBase),
+      // Single production endpoint by design (no user-editable server URL).
+      // Developers: change DEFAULT_API_BASE above for a local build.
+      apiBase: DEFAULT_API_BASE,
       apiKey: String(s.apiKey || ''),
       menus: s.menus !== false,
       badge: s.badge !== false,

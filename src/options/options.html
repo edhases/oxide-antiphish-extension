@@ -8,44 +8,42 @@
 </head>
 <body>
 <main class="wrap">
-  <h1 data-i18n="optionsTitle">Oxide Antiphish — налаштування</h1>
-
-  <section class="box">
-    <h2 data-i18n="accountHeader">Обліковий запис (SSO)</h2>
-    <p id="account-state" class="muted"></p>
-    <div class="row">
-      <button id="btn-login" class="btn btn-primary" type="button" data-i18n="loginSso">Увійти через SSO</button>
-      <button id="btn-logout" class="btn" type="button" data-i18n="logout" disabled>Вийти</button>
-    </div>
-    <p class="muted small" data-i18n="ssoHintShort">Вхід відкриває портал Oxide SSO. Токен підхопиться автоматично після повернення на сайт — пароль плагін не бачить і не зберігає.</p>
-    <details>
-      <summary data-i18n="manualToken">Вставити токен або API-ключ вручну</summary>
-      <label class="lbl" for="token-input" data-i18n="tokenLabel">SSO-токен (Bearer)</label>
-      <input id="token-input" type="password" autocomplete="off" spellcheck="false">
-      <label class="lbl" for="apikey-input">API key (X-API-Key)</label>
-      <input id="apikey-input" type="password" autocomplete="off" spellcheck="false">
-    </details>
-  </section>
-
-  <section class="box">
-    <h2 data-i18n="serverHeader">Сервер Oxide</h2>
-    <label class="lbl" for="api-base" data-i18n="apiBaseLabel">Базовий URL API</label>
-    <input id="api-base" type="url" spellcheck="false">
-    <p class="muted small" data-i18n="apiBaseHint">Типово production. Для локальної розробки: http://localhost:8080</p>
-  </section>
-
-  <section class="box">
-    <h2 data-i18n="behaviorHeader">Поведінка</h2>
-    <label class="chk"><input id="opt-menus" type="checkbox"> <span data-i18n="optMenus">Контекстне меню «Перевірити в Oxide»</span></label>
-    <label class="chk"><input id="opt-badge" type="checkbox"> <span data-i18n="optBadge">Бейдж на іконці за результатом перевірки</span></label>
-  </section>
-
-  <div class="row">
-    <button id="btn-save" class="btn btn-primary" type="button" data-i18n="save">Зберегти</button>
-    <a id="link-site" href="https://antiphish.oxideteam.pp.ua/" target="_blank" rel="noopener noreferrer" data-i18n="openSite">Сайт Oxide</a>
-    <a href="https://github.com/edhases/oxide-antiphish-extension" target="_blank" rel="noopener noreferrer">GitHub</a>
+  <div class="Subhead">
+    <h1 class="Subhead-heading" data-i18n="optionsTitle">Oxide Antiphish — налаштування</h1>
   </div>
-  <p id="saved" class="ok" hidden></p>
+
+  <section class="Box">
+    <div class="Box-header"><span data-i18n="accountHeader">Обліковий запис (SSO)</span></div>
+    <div class="Box-body">
+      <div class="user-profile-card">
+        <span id="avatar" class="user-avatar-circle" aria-hidden="true">U</span>
+        <span class="user-meta">
+          <span id="user-email" class="user-meta-email"></span>
+          <span id="user-status" class="user-meta-sub muted"></span>
+        </span>
+      </div>
+      <div class="row">
+        <button id="btn-login" class="btn btn-primary" type="button" data-i18n="loginSso">Увійти через SSO</button>
+        <button id="btn-logout" class="btn" type="button" data-i18n="logout" hidden>Вийти</button>
+      </div>
+      <p class="muted small first-m0" data-i18n="ssoHintShort">Вхід відкриває портал Oxide SSO. Токен підхопиться автоматично після повернення на сайт — пароль плагін не бачить і не зберігає.</p>
+    </div>
+  </section>
+
+  <section class="Box">
+    <div class="Box-header"><span data-i18n="behaviorHeader">Поведінка</span></div>
+    <div class="Box-body">
+      <label class="chk"><input id="opt-menus" type="checkbox"> <span data-i18n="optMenus">Контекстне меню «Перевірити в Oxide»</span></label>
+      <label class="chk"><input id="opt-badge" type="checkbox"> <span data-i18n="optBadge">Бейдж на іконці за результатом перевірки</span></label>
+    </div>
+  </section>
+
+  <div class="row foot-row">
+    <button id="btn-save" class="btn btn-primary" type="button" data-i18n="save">Зберегти</button>
+    <a href="https://antiphish.oxideteam.pp.ua/" target="_blank" rel="noopener noreferrer" data-i18n="openSite">Сайт Oxide</a>
+    <a href="https://github.com/edhases/oxide-antiphish-extension" target="_blank" rel="noopener noreferrer">GitHub</a>
+    <span id="saved" class="saved" hidden></span>
+  </div>
 </main>
 <script src="../shared/api.js"></script>
 <script src="options.js"></script>

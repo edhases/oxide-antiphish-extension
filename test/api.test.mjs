@@ -117,7 +117,8 @@ test('settings round-trip via fallback storage (no extension API in Node)', asyn
   })();
   await A.saveSettings({ apiBase: 'http://localhost:8080/', apiKey: 'K1', token: 'T1', menus: false });
   const s = await A.getSettings();
-  assert.equal(s.apiBase, 'http://localhost:8080');
+  // API base is a fixed production endpoint — a stored custom value is ignored.
+  assert.equal(s.apiBase, A.DEFAULT_API_BASE);
   assert.equal(s.apiKey, 'K1');
   assert.equal(s.token, 'T1');
   assert.equal(s.menus, false);
