@@ -59,9 +59,16 @@
     }
   }
 
+  function clearBadge() {
+    const action = api.action || api.browserAction;
+    if (!action || !action.setBadgeText) return;
+    try { action.setBadgeText({ text: '' }); } catch { /* cosmetic */ }
+  }
+
   if (api.runtime && api.runtime.onInstalled) {
     api.runtime.onInstalled.addListener((details) => {
-      createMenus();
+      // Respect a previously disabled menus option across updates.
+      A.getSettings().then((s) => { if (s.menus) createMenus(); });
       if (details.reason === 'install') {
         // First run: open options so the user sees SSO/api base explicitly.
         try { if (api.runtime.openOptionsPage) api.runtime.openOptionsPage(); } catch { /* ignore */ }
@@ -88,7 +95,15 @@
       const fromSite = sender && sender.tab && sender.tab.url && /^https:\/\/antiphish\.oxideteam\.pp\.ua([:/]|$)/.test(sender.tab.url);
       if (!fromSite) return undefined;
       const token = String(message.token || '').trim();
-      if (!token) return undefined;
+      if (!token) {
+        // Explicit site logout (bridge storage event) clears the extension copy.
+        // A plain page load without a token sends no logout flag and is ignored,
+        // so simply visiting the site as a guest never wipes a valid session.
+        if (message.logout === true) {
+          A.storageRemove(A.STORAGE_KEYS.token).then(() => clearBadge());
+        }
+        return undefined;
+      }
       A.storageSet({ [A.STORAGE_KEYS.token]: token }).then(() => {
         try { sendResponse({ ok: true }); } catch { /* port closed */ }
       });
@@ -99,8 +114,11 @@
   // Keep menus in sync when the user toggles them in options.
   if (api.storage && api.storage.onChanged) {
     api.storage.onChanged.addListener((changes, area) => {
-      if (area !== 'local' || !changes[A.STORAGE_KEYS.settings]) return;
+      if (area !== 'local') return;
+      if (changes[A.STORAGE_KEYS.token] && !changes[A.STORAGE_KEYS.token].newValue) clearBadge();
+      if (!changes[A.STORAGE_KEYS.settings]) return;
       const next = changes[A.STORAGE_KEYS.settings].newValue || {};
+      if (next.badge === false) clearBadge();
       if (next.menus === false) { try { api.contextMenus && api.contextMenus.removeAll(() => {}); } catch { /* ignore */ } }
       else createMenus();
     });

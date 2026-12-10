@@ -53,13 +53,13 @@
       <span id="result-type" class="Label Label--secondary"></span>
     </div>
     <div class="Box-body">
-      <div class="bar"><div id="bar-fill"></div></div>
+      <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="bar-fill"></div></div>
       <p id="reasoning" class="reasoning"></p>
       <div id="threats-wrap" hidden><h3 data-i18n="threatFeeds">Бази загроз</h3><ul id="threats"></ul></div>
       <div id="rules-wrap"><h3 data-i18n="heuristicRules">Евристичні правила</h3><ul id="rules"></ul><p id="rules-clean" class="rules-clean" hidden></p></div>
       <p id="ml-line" class="muted small"></p>
     </div>
-    <div class="Box-row feedback">
+    <div id="fb-row" class="Box-row feedback">
       <span class="muted small" data-i18n="feedbackTitle">Вердикт помилковий?</span>
       <span class="row tight">
         <button id="fb-safe" class="btn btn-sm" type="button" data-i18n="markSafe">Безпечно</button>
@@ -70,8 +70,17 @@
   </section>
 
   <footer class="foot">
+    <div id="profile-card" class="user-profile-card" hidden>
+      <span id="avatar" class="user-avatar-circle" aria-hidden="true">U</span>
+      <span class="user-meta">
+        <span id="user-email" class="user-meta-email"></span>
+        <span id="user-status" class="user-meta-sub muted"></span>
+      </span>
+      <button id="btn-logout" class="btn-icon-logout" type="button" aria-label="Logout">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+      </button>
+    </div>
     <button id="btn-login" class="btn btn-sm btn-primary" type="button" data-i18n="loginSso">Увійти через SSO</button>
-    <span id="user-line" class="muted small user-line" hidden></span>
     <span class="spacer"></span>
     <button id="btn-options" class="btn btn-sm" type="button" data-i18n="settings">Налаштування</button>
   </footer>

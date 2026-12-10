@@ -40,6 +40,11 @@
   }
   function setBusy(busy) {
     [els.btnCheck, els.btnScan, els.btnShot].forEach((b) => { b.disabled = busy; });
+    els.input.disabled = busy;
+    const cur = $('btn-current'); if (cur) cur.disabled = busy;
+    const login = $('btn-login'); if (login) login.disabled = busy;
+    if (busy) { els.btnCheck.dataset.label = els.btnCheck.textContent; els.btnCheck.textContent = i18n('checking', 'Перевіряємо…'); }
+    else if (els.btnCheck.dataset.label) { els.btnCheck.textContent = els.btnCheck.dataset.label; }
   }
   function el(tag, cls, text) {
     const n = document.createElement(tag);
@@ -50,22 +55,36 @@
 
   function renderAuth() {
     const info = A.tokenInfo(settings && settings.token);
-    const hasKey = !!(settings && settings.token) || !!(settings && settings.apiKey);
-    if (info.valid && !info.expired) {
-      els.authState.textContent = info.email || i18n('signedIn', 'Увійшли');
+    const signedIn = info.valid && !info.expired;
+    const expired = info.valid && info.expired;
+    // Header pill: short status only (identity lives in the footer profile card).
+    if (signedIn) {
+      els.authState.textContent = i18n('signedIn', 'Увійшли');
       els.authState.className = 'Label Label--success';
-    } else if (info.valid && info.expired) {
+    } else if (expired) {
       els.authState.textContent = i18n('sessionExpiredShort', 'Сесія прострочена');
       els.authState.className = 'Label Label--warning';
     } else {
       els.authState.textContent = i18n('guest', 'Гість');
       els.authState.className = 'Label Label--secondary';
     }
-    els.userLine.hidden = !(info.valid && info.email);
-    els.userLine.textContent = info.email || '';
-    $('btn-login').textContent = info.valid && !info.expired
-      ? i18n('logout', 'Вийти')
-      : i18n('loginSso', 'Увійти через SSO');
+    const card = $('profile-card');
+    if (card) {
+      card.hidden = !(signedIn || expired);
+      $('avatar').textContent = (info.email.charAt(0) || 'U').toUpperCase();
+      $('user-email').textContent = info.email || i18n('accountSso', 'Oxide SSO');
+      $('user-status').textContent = signedIn
+        ? i18n('signedInViaSso', 'Увійшли через Oxide SSO')
+        : i18n('sessionExpired', 'SSO-сесія прострочена — увійдіть ще раз.');
+    }
+    $('btn-login').hidden = signedIn;
+  }
+
+  async function doLogout() {
+    await A.saveSettings({ token: '' });
+    settings = await A.getSettings();
+    renderAuth();
+    showHint(i18n('loggedOut', 'Сесію плагіна очищено (на сайті ви лишаєтесь увійденими).'));
   }
 
   function setBadge(result) {
@@ -85,30 +104,47 @@
     if (!res) return;
     lastResult = res;
     const meta = A.riskMeta(res.overallRisk);
-    els.badge.textContent = i18n('risk_' + meta.risk, meta.risk);
-    els.badge.className = 'Label ' + (meta.risk === 'high' ? 'Label--danger' : meta.risk === 'medium' ? 'Label--warning' : 'Label--success');
-    els.conf.textContent = i18n('confidence', 'Впевненість') + ': ' + (res.confidence * 100).toFixed(1) + '%';
-    els.type.textContent = res.type || '';
+    els.badge.textContent = i18n('risk_' + meta.risk, meta.risk === 'unknown' ? 'Не вдалося визначити' : meta.risk);
+    els.badge.className = 'Label ' + (meta.risk === 'high' ? 'Label--danger' : meta.risk === 'medium' ? 'Label--warning' : meta.risk === 'low' ? 'Label--success' : 'Label--secondary');
+    els.conf.textContent = res.confidence != null
+      ? i18n('confidence', 'Впевненість') + ': ' + (res.confidence * 100).toFixed(1) + '%'
+      : '';
+    const typeKey = { url: 'typeUrl', text: 'typeText', message: 'typeText', image: 'typeImage' }[String(res.type || '').toLowerCase()];
+    els.type.textContent = typeKey ? i18n(typeKey, res.type) : (res.type || '');
     els.type.hidden = !res.type;
-    els.bar.style.width = Math.round(Math.min(1, Math.max(0, res.confidence)) * 100) + '%';
+    const pct = res.confidence != null ? Math.round(Math.min(1, Math.max(0, res.confidence)) * 100) : 0;
+    els.bar.style.width = pct + '%';
     els.bar.style.background = meta.barColor;
-    els.reasoning.textContent = res.reasoning || '';
-    els.reasoning.hidden = !res.reasoning;
+    const barBox = els.bar.parentElement;
+    if (barBox) { barBox.setAttribute('aria-valuenow', String(pct)); barBox.setAttribute('aria-label', i18n('confidence', 'Впевненість') + ': ' + pct + '%'); }
+    const reasoning = A.cleanReasoning(res.reasoning, res.ruleMatches.length > 0);
+    els.reasoning.textContent = reasoning;
+    els.reasoning.hidden = !reasoning;
     els.threatsWrap.hidden = res.threatMatches.length === 0;
     els.threats.replaceChildren(...res.threatMatches.map((t) => el('li', null, String(t))));
+    const sevKey = { high: 'sevHigh', medium: 'sevMedium', low: 'sevLow' };
     els.rules.replaceChildren(...res.ruleMatches.map((m) => {
+      const li = el('li');
       const name = typeof m === 'object' ? (m.name || '') : String(m);
-      const sev = typeof m === 'object' && m.severity ? ' (' + m.severity + ')' : '';
+      const sevRaw = typeof m === 'object' && m.severity ? String(m.severity).toLowerCase() : '';
+      const sev = sevRaw ? ' (' + i18n(sevKey[sevRaw] || '', sevRaw) + ')' : '';
       const det = typeof m === 'object' && m.detail ? ': ' + m.detail : '';
-      return el('li', null, name + sev + det);
+      li.appendChild(el('strong', null, name));
+      li.appendChild(document.createTextNode(sev + det));
+      return li;
     }));
+    const rulesWrap = $('rules-wrap');
+    if (rulesWrap) rulesWrap.hidden = res.ruleMatches.length === 0;
     els.rulesClean.hidden = res.ruleMatches.length !== 0;
     els.rulesClean.textContent = i18n('rulesClean', 'Порушень правил не знайдено');
-    els.ml.hidden = !(res.mlRisk || res.mlConfidence != null);
-    els.ml.textContent = res.mlRisk
-      ? 'ML: ' + res.mlRisk + (res.mlConfidence != null ? ' (' + (res.mlConfidence * 100).toFixed(1) + '%)' : '')
+    const showMl = !!(res.mlRisk && res.mlConfidence != null);
+    els.ml.hidden = !showMl;
+    els.ml.textContent = showMl
+      ? i18n('mlClassifier', 'Нейронний класифікатор ModernBERT') + ': ' + res.mlRisk + ' (' + i18n('confidence', 'Впевненість') + ': ' + (res.mlConfidence * 100).toFixed(1) + '%)'
       : '';
     els.fbStatus.hidden = true;
+    const fbRow = $('fb-row');
+    if (fbRow) fbRow.hidden = !res.analysisId;
     $('fb-safe').disabled = $('fb-threat').disabled = !res.analysisId;
     els.result.hidden = false;
     setBadge(res);
@@ -137,7 +173,7 @@
         renderResult(data);
       }
     } catch (e) {
-      els.result.hidden = true;
+      // Keep the previous verdict visible — a transient error must not erase it.
       showError(friendlyError(e));
     } finally { setBusy(false); }
   }
@@ -196,16 +232,15 @@
     } catch { /* restricted page */ }
   }
 
-  function updateCount() { els.count.textContent = els.input.value.length + ' / 10000'; }
+  function updateCount() { els.count.textContent = els.input.value.length + ' / 10000 ' + i18n('chars', 'символів'); }
 
   async function openSso() {
     const info = A.tokenInfo(settings.token);
-    if (info.valid) { // logout
+    if (info.valid && info.expired) {
+      // Expired session: clear and go straight to SSO in the same click.
       await A.saveSettings({ token: '' });
       settings = await A.getSettings();
       renderAuth();
-      showHint(i18n('loggedOut', 'Сесію плагіна очищено (на сайті ви лишаєтесь увійденими).'));
-      return;
     }
     const url = A.buildSsoUrl(settings.apiBase);
     const api = A.extApi;
@@ -240,6 +275,11 @@
     els.btnShot.addEventListener('click', () => runCheck('shot'));
     $('btn-current').addEventListener('click', fillCurrentTab);
     $('btn-login').addEventListener('click', openSso);
+    const btnLogout = $('btn-logout');
+    if (btnLogout) btnLogout.addEventListener('click', doLogout);
+    els.input.addEventListener('keydown', (ev) => {
+      if ((ev.ctrlKey || ev.metaKey) && ev.key === 'Enter') runCheck('analyze');
+    });
     $('fb-safe').addEventListener('click', () => doFeedback('low'));
     $('fb-threat').addEventListener('click', () => doFeedback('high'));
     $('btn-open-site').addEventListener('click', () => {

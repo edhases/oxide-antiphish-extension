@@ -17,15 +17,15 @@
     const signedIn = info.valid && !info.expired;
     const expired = info.valid && info.expired;
     const name = info.email || '';
-    $('user-email').textContent = name || (signedIn || expired ? i18n('signedIn', 'Увійшли') : i18n('guest', 'Гість'));
+    $('user-email').textContent = name || (signedIn || expired ? 'Oxide SSO' : i18n('guest', 'Гість'));
     $('user-status').textContent = signedIn
       ? i18n('signedInViaSso', 'Увійшли через Oxide SSO')
       : expired ? i18n('sessionExpired', 'SSO-сесія прострочена — увійдіть ще раз.')
       : i18n('guestHint', 'Перевірки працюють без входу; вхід — для синхронізації та глибокого скану.');
-    $('avatar').textContent = (name.charAt(0) || (signedIn ? 'O' : 'U')).toUpperCase();
-    // Exactly one primary action at a time.
+    $('avatar').textContent = (name.charAt(0) || 'U').toUpperCase();
+    // One primary action at a time: signed in -> logout only; guest/expired -> login only.
     $('btn-login').hidden = signedIn;
-    $('btn-logout').hidden = !(signedIn || expired);
+    $('btn-logout').hidden = !signedIn;
   }
 
   async function save() {

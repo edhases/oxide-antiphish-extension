@@ -44,17 +44,8 @@
   "guest": {
     "message": "Guest"
   },
-  "guestLong": {
-    "message": "Guest: checks work without signing in; sign-in syncs history and enables deep scan."
-  },
   "signedIn": {
     "message": "Signed in"
-  },
-  "signedInAs": {
-    "message": "Signed in"
-  },
-  "apiKeyAuth": {
-    "message": "API key"
   },
   "sessionExpired": {
     "message": "SSO session expired — sign in again."
@@ -73,9 +64,6 @@
   },
   "accountHeader": {
     "message": "Account (SSO)"
-  },
-  "serverHeader": {
-    "message": "Oxide server"
   },
   "behaviorHeader": {
     "message": "Behavior"
@@ -169,5 +157,38 @@
   },
   "signedInViaSso": {
     "message": "Signed in via Oxide SSO"
+  },
+  "checking": {
+    "message": "Checking…"
+  },
+  "accountSso": {
+    "message": "Oxide SSO"
+  },
+  "mlClassifier": {
+    "message": "ModernBERT neural classifier"
+  },
+  "sevHigh": {
+    "message": "high"
+  },
+  "sevMedium": {
+    "message": "medium"
+  },
+  "sevLow": {
+    "message": "low"
+  },
+  "typeUrl": {
+    "message": "URL"
+  },
+  "typeText": {
+    "message": "Text"
+  },
+  "typeImage": {
+    "message": "Image"
+  },
+  "risk_unknown": {
+    "message": "Could not determine"
+  },
+  "chars": {
+    "message": "chars"
   }
 }

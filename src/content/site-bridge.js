@@ -43,8 +43,21 @@
     } catch { /* extension reloaded; next navigation retries */ }
   }
 
+  function reportLogout() {
+    lastSent = '';
+    const api = window.browser || window.chrome;
+    if (!api || !api.runtime || !api.runtime.sendMessage) return;
+    try {
+      const p = api.runtime.sendMessage({ type: 'oxide_auth_token', token: '', logout: true });
+      if (p && typeof p.catch === 'function') p.catch(() => {});
+    } catch { /* extension reloaded */ }
+  }
+
   report();
-  window.addEventListener('storage', (e) => { if (!e.key || e.key === KEY) report(); });
+  window.addEventListener('storage', (e) => {
+    if (e.key === KEY && !e.newValue) reportLogout();
+    else if (!e.key || e.key === KEY) report();
+  });
   // The SPA sets oxide_token without a reload (SSO callback): re-check
   // on focus/hashchange, still zero timers and zero DOM observation.
   window.addEventListener('focus', report);

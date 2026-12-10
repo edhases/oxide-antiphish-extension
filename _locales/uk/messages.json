@@ -44,17 +44,8 @@
   "guest": {
     "message": "Гість"
   },
-  "guestLong": {
-    "message": "Гість: перевірки працюють без входу, вхід потрібен для синхронізації та глибокого скану."
-  },
   "signedIn": {
     "message": "Увійшли"
-  },
-  "signedInAs": {
-    "message": "Увійшли"
-  },
-  "apiKeyAuth": {
-    "message": "API-ключ"
   },
   "sessionExpired": {
     "message": "SSO-сесія прострочена — увійдіть ще раз."
@@ -73,9 +64,6 @@
   },
   "accountHeader": {
     "message": "Обліковий запис (SSO)"
-  },
-  "serverHeader": {
-    "message": "Сервер Oxide"
   },
   "behaviorHeader": {
     "message": "Поведінка"
@@ -169,5 +157,38 @@
   },
   "signedInViaSso": {
     "message": "Увійшли через Oxide SSO"
+  },
+  "checking": {
+    "message": "Перевіряємо…"
+  },
+  "accountSso": {
+    "message": "Oxide SSO"
+  },
+  "mlClassifier": {
+    "message": "Нейронний класифікатор ModernBERT"
+  },
+  "sevHigh": {
+    "message": "висока"
+  },
+  "sevMedium": {
+    "message": "середня"
+  },
+  "sevLow": {
+    "message": "низька"
+  },
+  "typeUrl": {
+    "message": "URL"
+  },
+  "typeText": {
+    "message": "Текст"
+  },
+  "typeImage": {
+    "message": "Зображення"
+  },
+  "risk_unknown": {
+    "message": "Не вдалося визначити"
+  },
+  "chars": {
+    "message": "символів"
   }
 }

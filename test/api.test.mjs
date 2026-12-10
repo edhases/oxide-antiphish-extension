@@ -51,16 +51,34 @@ test('analyzePayload mirrors the site payload and caps length', () => {
   assert.equal('inputText' in A.analyzePayload('', 'QUJD'), false);
 });
 
-test('authHeaders: bearer token wins over api key', () => {
-  assert.equal(A.authHeaders({ token: 'T', apiKey: 'K' }).Authorization, 'Bearer T');
-  assert.equal(A.authHeaders({ token: '', apiKey: 'K' })['X-API-Key'], 'K');
+test('authHeaders: SSO bearer only, no api-key path', () => {
+  assert.equal(A.authHeaders({ token: 'T' }).Authorization, 'Bearer T');
+  assert.equal(A.authHeaders({ token: '', apiKey: 'K' }).Authorization, undefined);
+  assert.equal(A.authHeaders({ token: '', apiKey: 'K' })['X-API-Key'], undefined);
   assert.equal(A.authHeaders({}).Authorization, undefined);
+});
+
+test('cleanReasoning strips [rule] tags and hides when rules are listed separately', () => {
+  assert.equal(A.cleanReasoning('[data_request] Текст запитує дані | [pressure] Тиск', true), '');
+  assert.equal(A.cleanReasoning('[data_request] Текст запитує дані | [pressure] Тиск', false), 'Текст запитує дані. Тиск');
+  assert.equal(A.cleanReasoning('Звичайне пояснення', false), 'Звичайне пояснення');
+  assert.equal(A.cleanReasoning('', false), '');
+});
+
+test('unknown/missing risk is neutral, never rendered as safe', () => {
+  assert.equal(A.riskMeta('').risk, 'unknown');
+  assert.equal(A.riskMeta(undefined).risk, 'unknown');
+  assert.equal(A.riskMeta('weird').risk, 'unknown');
+  assert.equal(A.riskMeta('low').risk, 'low');
+  const r = A.normalizeResult({ overallRisk: '', confidence: undefined });
+  assert.equal(r.overallRisk, '');
+  assert.equal(r.confidence, null);
 });
 
 test('riskMeta + normalizeResult handle site response shapes (camel + snake)', () => {
   assert.equal(A.riskMeta('high').badgeText, '!');
   assert.equal(A.riskMeta('medium').risk, 'medium');
-  assert.equal(A.riskMeta(undefined).risk, 'low');
+  assert.equal(A.riskMeta(undefined).risk, 'unknown');
   const r = A.normalizeResult({ analysisId: '1', overallRisk: 'HIGH', confidence: 98.5, ruleMatches: [{ name: 'r' }], threatMatches: ['URLhaus'] });
   assert.equal(r.overallRisk, 'high');
   assert.equal(r.confidence, 0.985);
@@ -115,11 +133,11 @@ test('settings round-trip via fallback storage (no extension API in Node)', asyn
     const m = new Map();
     return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) };
   })();
-  await A.saveSettings({ apiBase: 'http://localhost:8080/', apiKey: 'K1', token: 'T1', menus: false });
+  await A.saveSettings({ apiBase: 'http://localhost:8080/', token: 'T1', menus: false });
   const s = await A.getSettings();
   // API base is a fixed production endpoint — a stored custom value is ignored.
   assert.equal(s.apiBase, A.DEFAULT_API_BASE);
-  assert.equal(s.apiKey, 'K1');
+  assert.equal(s.apiKey, undefined);
   assert.equal(s.token, 'T1');
   assert.equal(s.menus, false);
   assert.equal(s.badge, true);

@@ -133,7 +133,6 @@
       // Single production endpoint by design (no user-editable server URL).
       // Developers: change DEFAULT_API_BASE above for a local build.
       apiBase: DEFAULT_API_BASE,
-      apiKey: String(s.apiKey || ''),
       menus: s.menus !== false,
       badge: s.badge !== false,
       token: String(data[STORAGE_KEYS.token] || s.token || ''),
@@ -142,7 +141,7 @@
 
   async function saveSettings(patch) {
     const cur = await getSettings();
-    const next = { apiBase: normalizeBase(patch.apiBase ?? cur.apiBase), apiKey: patch.apiKey ?? cur.apiKey, menus: patch.menus ?? cur.menus, badge: patch.badge ?? cur.badge };
+    const next = { menus: patch.menus ?? cur.menus, badge: patch.badge ?? cur.badge };
     await storageSet({ [STORAGE_KEYS.settings]: next });
     if (patch.token !== undefined) {
       if (patch.token) await storageSet({ [STORAGE_KEYS.token]: String(patch.token) });
@@ -152,9 +151,9 @@
   }
 
   function authHeaders(settings) {
+    // SSO Bearer only — the extension intentionally has no API-key path.
     const h = { 'Content-Type': 'application/json' };
     if (settings.token) h.Authorization = 'Bearer ' + settings.token;
-    else if (settings.apiKey) h['X-API-Key'] = settings.apiKey;
     return h;
   }
 
@@ -187,7 +186,7 @@
   async function analyze(inputText, opts) {
     opts = opts || {};
     const settings = opts.settings || await getSettings();
-    const path = (settings.token || settings.apiKey) ? '/api/user/analyze' : '/api/analyze';
+    const path = settings.token ? '/api/user/analyze' : '/api/analyze';
     return requestJson(path, analyzePayload(inputText, opts.imageBase64), settings, opts.timeoutMs);
   }
 
@@ -195,6 +194,26 @@
     opts = opts || {};
     const settings = opts.settings || await getSettings();
     return requestJson('/api/site-scan', { url: String(url || '').trim() }, settings, opts.timeoutMs || 60000);
+  }
+
+  async function getSubscription(opts) {
+    opts = opts || {};
+    const settings = opts.settings || await getSettings();
+    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = ctrl ? setTimeout(() => ctrl.abort(), opts.timeoutMs || 15000) : null;
+    try {
+      const res = await fetch(settings.apiBase + '/api/user/subscription', {
+        method: 'GET', headers: authHeaders(settings), signal: ctrl ? ctrl.signal : undefined,
+      });
+      let data = null;
+      try { data = await res.json(); } catch { data = null; }
+      if (!res.ok) {
+        const err = new Error((data && (data.error || data.message)) || ('HTTP ' + res.status));
+        err.status = res.status; err.code = data && data.code; err.data = data;
+        throw err;
+      }
+      return data;
+    } finally { if (timer) clearTimeout(timer); }
   }
 
   async function feedback(analysisId, actualRisk, opts) {
@@ -208,16 +227,32 @@
     const r = String(risk || '').toLowerCase();
     if (r === 'high') return { risk: 'high', badgeText: '!', badgeColor: '#da3633', barColor: '#da3633' };
     if (r === 'medium') return { risk: 'medium', badgeText: '?', badgeColor: '#d29922', barColor: '#d29922' };
-    return { risk: 'low', badgeText: 'OK', badgeColor: '#2da44e', barColor: '#2da44e' };
+    if (r === 'low') return { risk: 'low', badgeText: 'OK', badgeColor: '#2da44e', barColor: '#2da44e' };
+    // Unknown/missing verdict must never render as "safe" (fail-neutral).
+    return { risk: 'unknown', badgeText: '?', badgeColor: '#6e7681', barColor: '#6e7681' };
+  }
+
+  /* Server reasoning is built from rule details with "[rule_name] detail"
+   * tags joined by " | " (oxide-rules). When rule matches are shown
+   * separately the reasoning would duplicate them verbatim — hide it.
+   * Otherwise strip the tags and join into plain sentences. */
+  function cleanReasoning(text, hasRules) {
+    if (hasRules) return '';
+    const t = String(text || '').trim();
+    if (!t) return '';
+    const parts = t.split(' | ').map((p) => p.replace(/^\[[^\]]+\]\s*/, '').trim()).filter(Boolean);
+    const joined = parts.join('. ');
+    return joined ? joined.replace(/\.\./g, '.') : '';
   }
 
   function normalizeResult(raw) {
     if (!raw || typeof raw !== 'object') return null;
-    const conf = typeof raw.confidence === 'number' ? raw.confidence : 0;
+    const rawConf = raw.confidence;
+    const conf = typeof rawConf === 'number' ? (rawConf > 1 ? rawConf / 100 : rawConf) : null;
     return {
       analysisId: raw.analysisId || raw.analysis_id || '',
-      overallRisk: String(raw.overallRisk || raw.overall_risk || 'low').toLowerCase(),
-      confidence: conf > 1 ? conf / 100 : conf,
+      overallRisk: String(raw.overallRisk || raw.overall_risk || '').toLowerCase(),
+      confidence: conf,
       analyzedText: raw.analyzedText || raw.analyzed_text || '',
       type: raw.type || '',
       reasoning: raw.reasoning || '',
@@ -226,7 +261,9 @@
       mlRisk: raw.mlRisk || raw.ml_risk || null,
       mlConfidence: typeof (raw.mlConfidence ?? raw.ml_confidence) === 'number' ? (raw.mlConfidence ?? raw.ml_confidence) : null,
       ruleMatches: Array.isArray(raw.ruleMatches || raw.rule_matches) ? (raw.ruleMatches || raw.rule_matches) : [],
-      threatMatches: Array.isArray(raw.threatMatches || raw.threat_matches) ? (raw.threatMatches || raw.threat_matches) : [],
+      threatMatches: (Array.isArray(raw.threatMatches || raw.threat_matches) ? (raw.threatMatches || raw.threat_matches) : [])
+        .map((t) => (t && typeof t === 'object' ? String(t.name || t.source || t.url || t.title || '') : String(t == null ? '' : t)))
+        .filter(Boolean),
     };
   }
 
@@ -258,8 +295,8 @@
     DEFAULT_API_BASE, SSO_PORTAL_URL, SSO_CLIENT_ID, THREAT_SOURCES, STORAGE_KEYS,
     hasExtApi, extApi, storageGet, storageSet, storageRemove,
     normalizeBase, originOf, randomState, buildSsoUrl, decodeJwtPayload, tokenInfo,
-    getSettings, saveSettings, authHeaders, analyzePayload, analyze, siteScan, feedback,
-    riskMeta, normalizeResult, extractTokenFromSiteView,
+    getSettings, saveSettings, authHeaders, analyzePayload, analyze, siteScan, feedback, getSubscription,
+    riskMeta, normalizeResult, cleanReasoning, extractTokenFromSiteView,
   };
 
   global.OxideApi = api;
