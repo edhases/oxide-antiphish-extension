@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Oxide Antiphish — Налаштування</title>
+<link rel="stylesheet" href="options.css">
+</head>
+<body>
+<main class="wrap">
+  <h1 data-i18n="optionsTitle">Oxide Antiphish — налаштування</h1>
+
+  <section class="box">
+    <h2 data-i18n="accountHeader">Обліковий запис (SSO)</h2>
+    <p id="account-state" class="muted"></p>
+    <div class="row">
+      <button id="btn-login" class="btn btn-primary" type="button" data-i18n="loginSso">Увійти через SSO</button>
+      <button id="btn-logout" class="btn" type="button" data-i18n="logout" disabled>Вийти</button>
+    </div>
+    <p class="muted small" data-i18n="ssoHintShort">Вхід відкриває портал Oxide SSO. Токен підхопиться автоматично після повернення на сайт — пароль плагін не бачить і не зберігає.</p>
+    <details>
+      <summary data-i18n="manualToken">Вставити токен або API-ключ вручну</summary>
+      <label class="lbl" for="token-input" data-i18n="tokenLabel">SSO-токен (Bearer)</label>
+      <input id="token-input" type="password" autocomplete="off" spellcheck="false">
+      <label class="lbl" for="apikey-input">API key (X-API-Key)</label>
+      <input id="apikey-input" type="password" autocomplete="off" spellcheck="false">
+    </details>
+  </section>
+
+  <section class="box">
+    <h2 data-i18n="serverHeader">Сервер Oxide</h2>
+    <label class="lbl" for="api-base" data-i18n="apiBaseLabel">Базовий URL API</label>
+    <input id="api-base" type="url" spellcheck="false">
+    <p class="muted small" data-i18n="apiBaseHint">Типово production. Для локальної розробки: http://localhost:8080</p>
+  </section>
+
+  <section class="box">
+    <h2 data-i18n="behaviorHeader">Поведінка</h2>
+    <label class="chk"><input id="opt-menus" type="checkbox"> <span data-i18n="optMenus">Контекстне меню «Перевірити в Oxide»</span></label>
+    <label class="chk"><input id="opt-badge" type="checkbox"> <span data-i18n="optBadge">Бейдж на іконці за результатом перевірки</span></label>
+  </section>
+
+  <div class="row">
+    <button id="btn-save" class="btn btn-primary" type="button" data-i18n="save">Зберегти</button>
+    <a id="link-site" href="https://antiphish.oxideteam.pp.ua/" target="_blank" rel="noopener noreferrer" data-i18n="openSite">Сайт Oxide</a>
+    <a href="https://github.com/edhases/oxide-antiphish-extension" target="_blank" rel="noopener noreferrer">GitHub</a>
+  </div>
+  <p id="saved" class="ok" hidden></p>
+</main>
+<script src="../shared/api.js"></script>
+<script src="options.js"></script>
+</body>
+</html>

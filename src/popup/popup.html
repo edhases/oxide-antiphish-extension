@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Oxide Antiphish</title>
+<link rel="stylesheet" href="popup.css">
+</head>
+<body>
+<header class="head">
+  <span class="logo" aria-hidden="true">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2f81f7" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><polyline points="9 11.5 11 13.5 15 9.5"></polyline></svg>
+  </span>
+  <span class="title" data-i18n="extName">Oxide Antiphish</span>
+  <span id="auth-state" class="auth-state" data-i18n="guest">Гість</span>
+</header>
+
+<main>
+  <label class="lbl" for="input" data-i18n="popupLabel">Посилання або текст повідомлення</label>
+  <textarea id="input" rows="3" data-i18n-ph="popupPlaceholder" placeholder="https://… або текст повідомлення"></textarea>
+  <div class="row between">
+    <span id="char-count" class="muted">0 / 10000</span>
+    <button id="btn-current" class="btn btn-sm" type="button" data-i18n="useCurrentTab">Поточна вкладка</button>
+  </div>
+
+  <div class="row">
+    <button id="btn-check" class="btn btn-primary grow" type="button" data-i18n="check">Перевірити</button>
+    <button id="btn-scan" class="btn" type="button" data-i18n="deepScan" title="">Глибокий скан</button>
+  </div>
+  <div class="row">
+    <button id="btn-shot" class="btn btn-sm grow" type="button" data-i18n="checkScreenshot">Скріншот вкладки (OCR)</button>
+    <button id="btn-open-site" class="btn btn-sm grow" type="button" data-i18n="openSite">Сайт Oxide</button>
+  </div>
+
+  <p id="error" class="error" role="alert" hidden></p>
+  <p id="hint" class="muted small" hidden></p>
+
+  <section id="result" hidden aria-live="polite">
+    <div class="result-head">
+      <span id="risk-badge" class="badge">—</span>
+      <span id="confidence" class="muted"></span>
+      <span id="result-type" class="badge badge-secondary"></span>
+    </div>
+    <div class="bar"><div id="bar-fill"></div></div>
+    <p id="reasoning" class="reasoning"></p>
+    <div id="threats-wrap" hidden><h3 data-i18n="threatFeeds">Бази загроз</h3><ul id="threats"></ul></div>
+    <div id="rules-wrap"><h3 data-i18n="heuristicRules">Евристичні правила</h3><ul id="rules"></ul><p id="rules-clean" class="ok" hidden></p></div>
+    <p id="ml-line" class="muted small"></p>
+    <div class="row between feedback">
+      <span class="muted small" data-i18n="feedbackTitle">Вердикт помилковий?</span>
+      <span class="row">
+        <button id="fb-safe" class="btn btn-sm" type="button" data-i18n="markSafe">Безпечно</button>
+        <button id="fb-threat" class="btn btn-sm btn-danger" type="button" data-i18n="markThreat">Загроза</button>
+      </span>
+    </div>
+    <p id="fb-status" class="ok small" hidden></p>
+  </section>
+
+  <footer class="foot">
+    <button id="btn-login" class="btn btn-sm grow" type="button" data-i18n="loginSso">Увійти через SSO</button>
+    <button id="btn-options" class="btn btn-sm" type="button" data-i18n="settings">Налаштування</button>
+  </footer>
+  <p id="user-line" class="muted small center" hidden></p>
+</main>
+<script src="../shared/api.js"></script>
+<script src="popup.js"></script>
+</body>
+</html>

@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+
+permissions:
+  contents: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Validate manifests
+        run: npm run validate
+      - name: Unit tests
+        run: npm test
+      - name: Build all variants (MV2+MV3, Chromium+Firefox)
+        run: npm run build
+      - name: Smoke-test each dist (manifest + referenced files)
+        run: |
+          for d in dist/chrome-mv3 dist/chrome-mv2 dist/firefox-mv2 dist/firefox-mv3; do
+            node -e "const m=require('./$d/manifest.json'); console.log('$d', 'mv'+m.manifest_version, m.name)"
+            test -f "$d/src/popup/popup.html"
+            test -f "$d/src/shared/api.js"
+          done
+          ls -la dist/*.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: extension-zips
+          path: dist/*.zip
+      - name: Mozilla linter (Firefox MV2 + MV3)
+        run: |
+          npx --yes web-ext@8 lint --source-dir dist/firefox-mv2 --warnings-as-errors=false
+          npx --yes web-ext@8 lint --source-dir dist/firefox-mv3 --warnings-as-errors=false
+      - name: Publish release assets on tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/*.zip
+            dist/*.zip.sha256
+          generate_release_notes: true
