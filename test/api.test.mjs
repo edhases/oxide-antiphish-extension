@@ -77,7 +77,7 @@ test('unknown/missing risk is neutral, never rendered as safe', () => {
 
 test('riskMeta + normalizeResult handle site response shapes (camel + snake)', () => {
   assert.equal(A.riskMeta('high').badgeText, '!');
-  assert.equal(A.riskMeta('medium').risk, 'medium');
+  assert.equal(A.riskMeta('medium').risk, 'high'); // binary verdict: medium collapses to threat-present
   assert.equal(A.riskMeta(undefined).risk, 'unknown');
   const r = A.normalizeResult({ analysisId: '1', overallRisk: 'HIGH', confidence: 98.5, ruleMatches: [{ name: 'r' }], threatMatches: ['URLhaus'] });
   assert.equal(r.overallRisk, 'high');

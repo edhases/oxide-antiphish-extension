@@ -69,6 +69,8 @@
       els.authState.className = 'Label Label--secondary';
     }
     const card = $('profile-card');
+    const spacer = $('foot-spacer');
+    if (spacer) spacer.hidden = signedIn || expired;
     if (card) {
       card.hidden = !(signedIn || expired);
       $('avatar').textContent = (info.email.charAt(0) || 'U').toUpperCase();
@@ -105,7 +107,7 @@
     lastResult = res;
     const meta = A.riskMeta(res.overallRisk);
     els.badge.textContent = i18n('risk_' + meta.risk, meta.risk === 'unknown' ? 'Не вдалося визначити' : meta.risk);
-    els.badge.className = 'Label ' + (meta.risk === 'high' ? 'Label--danger' : meta.risk === 'medium' ? 'Label--warning' : meta.risk === 'low' ? 'Label--success' : 'Label--secondary');
+    els.badge.className = 'Label ' + (meta.risk === 'high' ? 'Label--danger' : meta.risk === 'low' ? 'Label--success' : 'Label--secondary');
     els.conf.textContent = res.confidence != null
       ? i18n('confidence', 'Впевненість') + ': ' + (res.confidence * 100).toFixed(1) + '%'
       : '';

@@ -49,7 +49,7 @@
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{
-  margin:0;width:380px;
+  margin:0;width:380px;max-width:100vw;
   background-color:var(--color-canvas-default);color:var(--color-fg-default);
   font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans",Helvetica,Arial,sans-serif;
   font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased;
@@ -112,7 +112,10 @@ main{padding:12px;display:flex;flex-direction:column;gap:12px}
 .rules-clean{color:var(--color-success-fg);margin:0;font-size:13px}
 #ml-line{margin:0}
 .fb-status{margin:0;padding:8px 16px;color:var(--color-success-fg);font-size:12px;border-top:1px solid var(--color-border-muted)}
-.foot{display:flex;align-items:center;gap:8px;padding:2px 2px 0}
+.foot{display:flex;align-items:center;gap:8px;padding:2px 2px 0;flex-wrap:wrap}
+.foot .user-profile-card{flex:1 1 100%}
+#btn-options{margin-left:auto}
+.sidebar-header .Label{flex-shrink:0}
 .user-line{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:150px}
 body.tab-mode{width:auto;max-width:560px;margin:24px auto}
 /* user-profile-card (site sidebar pattern) */

@@ -110,9 +110,6 @@
   "risk_low": {
     "message": "Безпечно"
   },
-  "risk_medium": {
-    "message": "Підозріло"
-  },
   "risk_high": {
     "message": "Загроза"
   },

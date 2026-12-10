@@ -110,9 +110,6 @@
   "risk_low": {
     "message": "Safe"
   },
-  "risk_medium": {
-    "message": "Suspicious"
-  },
   "risk_high": {
     "message": "Threat"
   },

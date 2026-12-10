@@ -224,9 +224,10 @@
   }
 
   function riskMeta(risk) {
+    // Binary verdict product-wide: threat present or absent.
+    // A legacy "medium" from the API collapses to threat-present.
     const r = String(risk || '').toLowerCase();
-    if (r === 'high') return { risk: 'high', badgeText: '!', badgeColor: '#da3633', barColor: '#da3633' };
-    if (r === 'medium') return { risk: 'medium', badgeText: '?', badgeColor: '#d29922', barColor: '#d29922' };
+    if (r === 'high' || r === 'medium') return { risk: 'high', badgeText: '!', badgeColor: '#da3633', barColor: '#da3633' };
     if (r === 'low') return { risk: 'low', badgeText: 'OK', badgeColor: '#2da44e', barColor: '#2da44e' };
     // Unknown/missing verdict must never render as "safe" (fail-neutral).
     return { risk: 'unknown', badgeText: '?', badgeColor: '#6e7681', barColor: '#6e7681' };

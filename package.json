@@ -1,6 +1,6 @@
 {
   "name": "oxide-antiphish-extension",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "description": "Oxide Antiphish browser extension (Chromium MV2/MV3, Firefox MV2/MV3) \u2014 zero-dependency build",
   "private": true,
   "type": "commonjs",
